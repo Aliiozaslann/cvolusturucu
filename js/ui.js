@@ -425,21 +425,117 @@
     }
 
     // ------------------------------------------------------------------
-    // Şablon seçimi ve zoom
+    // Şablon galerisi (editör) ve zoom
     // ------------------------------------------------------------------
-    function bindTemplateSelect() {
-        const select = $('templateSelect');
-        on(select, 'change', () => {
-            const value = select.value;
-            if (S.isValidTemplate(value)) {
-                store.update(draft => { draft.template = value; }, { source: 'template' });
+    function thumbSrc(id) { return 'img/sablonlar/' + id + '.webp?v=3'; }
+
+    function closePicker() {
+        const dialog = $('templatePicker');
+        if (!dialog) return;
+        if (typeof dialog.close === 'function' && dialog.open) dialog.close();
+        else dialog.removeAttribute('open');
+        const btn = $('btnTemplatePicker');
+        if (btn) btn.focus({ preventScroll: true });
+    }
+
+    function openPicker() {
+        const dialog = $('templatePicker');
+        if (!dialog) return;
+        if (typeof dialog.showModal === 'function') dialog.showModal();
+        else dialog.setAttribute('open', '');
+        const current = dialog.querySelector('.tpl-option[aria-checked="true"]');
+        if (current) current.focus({ preventScroll: false });
+    }
+
+    function buildPicker() {
+        const grid = $('templatePickerGrid');
+        if (!grid || !CVYap.templates) return;
+        const frag = document.createDocumentFragment();
+        S.TEMPLATES.forEach((id, i) => {
+            const def = CVYap.templates.get(id);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'tpl-option';
+            btn.setAttribute('role', 'radio');
+            btn.setAttribute('aria-checked', 'false');
+            btn.dataset.template = id;
+
+            const figure = document.createElement('span');
+            figure.className = 'tpl-option-thumb';
+            const img = document.createElement('img');
+            img.src = thumbSrc(id);
+            img.width = 240;
+            img.height = 340;
+            img.loading = 'lazy';
+            img.decoding = 'async';
+            img.alt = '';
+            figure.appendChild(img);
+
+            const body = document.createElement('span');
+            body.className = 'tpl-option-body';
+            const num = document.createElement('span');
+            num.className = 'tpl-option-tag';
+            num.textContent = String(i + 1).padStart(2, '0') + ' · ' + def.tag;
+            const name = document.createElement('strong');
+            name.className = 'tpl-option-name';
+            name.textContent = def.name;
+            const desc = document.createElement('span');
+            desc.className = 'tpl-option-desc';
+            desc.textContent = def.summary || '';
+            body.append(num, name, desc);
+
+            const check = document.createElement('span');
+            check.className = 'tpl-option-check';
+            check.setAttribute('aria-hidden', 'true');
+            check.innerHTML = '<i class="fa-solid fa-check"></i>';
+
+            btn.append(figure, body, check);
+            frag.appendChild(btn);
+        });
+        grid.replaceChildren(frag);
+    }
+
+    function bindTemplatePicker() {
+        buildPicker();
+        const dialog = $('templatePicker');
+        on($('btnTemplatePicker'), 'click', openPicker);
+        if (!dialog) return;
+
+        dialog.addEventListener('click', e => {
+            const option = e.target.closest('.tpl-option');
+            if (option) {
+                const id = option.dataset.template;
+                if (S.isValidTemplate(id)) {
+                    store.update(draft => { draft.template = id; }, { source: 'template' });
+                }
+                closePicker();
+                return;
             }
+            // Kapat butonu veya pencere dışındaki karartılmış alan
+            if (e.target.closest('[data-close-picker]') || e.target === dialog) closePicker();
+        });
+
+        // Ok tuşlarıyla seçenekler arasında gezinme
+        dialog.addEventListener('keydown', e => {
+            const options = Array.from(dialog.querySelectorAll('.tpl-option'));
+            const idx = options.indexOf(document.activeElement);
+            if (idx === -1) return;
+            const delta = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+            if (!delta) return;
+            e.preventDefault();
+            options[(idx + delta + options.length) % options.length].focus();
         });
     }
 
     function syncTemplateSelect(state) {
-        const select = $('templateSelect');
-        if (select && select.value !== state.template) select.value = state.template;
+        const def = CVYap.templates ? CVYap.templates.get(state.template) : null;
+        const name = $('currentTemplateName');
+        const thumb = $('currentTemplateThumb');
+        if (name && def && name.textContent !== def.name) name.textContent = def.name;
+        if (thumb && thumb.getAttribute('src') !== thumbSrc(state.template)) thumb.src = thumbSrc(state.template);
+        document.querySelectorAll('#templatePickerGrid .tpl-option').forEach(opt => {
+            opt.setAttribute('aria-checked', opt.dataset.template === state.template ? 'true' : 'false');
+        });
     }
 
     function bindZoom() {
@@ -448,17 +544,31 @@
         const buttons = Array.from(document.querySelectorAll('.btn-zoom'));
         if (!canvas || !buttons.length) return;
 
-        let mode = '100%';
+        // Dar ekranlarda (telefon) sayfa varsayılan olarak genişliğe sığdırılır.
+        const narrow = () => window.matchMedia('(max-width: 900px)').matches;
+        let mode = narrow() ? 'Sığdır' : '100%';
+        if (mode === 'Sığdır') {
+            buttons.forEach(b => b.classList.toggle('active', b.textContent.trim() === 'Sığdır'));
+        }
 
         function apply() {
             let scale = 1;
             if (mode === '75%') scale = 0.75;
             else if (mode === 'Sığdır' && container) {
-                scale = Math.min((container.clientWidth - 60) / 794, 1);
+                const cs = getComputedStyle(container);
+                const inner = container.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+                scale = Math.min(inner / 794, 1);
             }
-            canvas.style.transform = `scale(${Math.max(scale, 0.2)})`;
+            scale = Math.max(scale, 0.2);
+            canvas.style.transform = `scale(${scale})`;
             canvas.style.transformOrigin = 'top center';
+            // transform yerleşim kutusunu küçültmez; boşluğu negatif kenar boşluğuyla kapat.
+            const dx = (794 * (scale - 1)) / 2;
+            canvas.style.marginLeft = dx + 'px';
+            canvas.style.marginRight = dx + 'px';
+            canvas.style.marginBottom = (1123 * (scale - 1)) + 'px';
         }
+        apply();
 
         buttons.forEach(btn => {
             btn.addEventListener('click', e => {
@@ -469,12 +579,15 @@
             });
         });
 
+        // Editör açıldığında (display:none → görünür) ve ekran boyutu değiştiğinde yeniden sığdır.
         let resizeTimer = null;
-        window.addEventListener('resize', () => {
+        const refit = () => {
             if (mode !== 'Sığdır') return;
             clearTimeout(resizeTimer);
-            resizeTimer = setTimeout(apply, 150);
-        });
+            resizeTimer = setTimeout(apply, 60);
+        };
+        if (container && 'ResizeObserver' in window) new ResizeObserver(refit).observe(container);
+        window.addEventListener('resize', refit);
     }
 
     // ------------------------------------------------------------------
@@ -519,9 +632,20 @@
         }
     }
 
-    function syncOverflowWarning(isOverflowing) {
-        const el = $('overflowWarning');
-        if (el) el.hidden = !isOverflowing;
+    /**
+     * Taşma uyarısı ve otomatik küçültme bilgisi.
+     * @param {boolean} isOverflowing  en küçük ölçekte bile sığmıyor mu
+     * @param {number} [scale]         uygulanan yazı ölçeği (1 = %100)
+     */
+    function syncOverflowWarning(isOverflowing, scale) {
+        const warn = $('overflowWarning');
+        if (warn) warn.hidden = !isOverflowing;
+        const info = $('fitInfo');
+        if (info) {
+            const shrunk = !isOverflowing && typeof scale === 'number' && scale < 0.995;
+            info.hidden = !shrunk;
+            if (shrunk) info.textContent = 'Sayfaya sığması için yazılar %' + Math.round((1 - scale) * 100) + ' küçültüldü';
+        }
     }
 
     /** Tüm form alanlarını state'ten yeniden doldurur (yükleme / sıfırlama sonrası). */
@@ -541,7 +665,7 @@
         bindPhoto();
         bindNavigation();
         bindSteps();
-        bindTemplateSelect();
+        bindTemplatePicker();
         bindZoom();
         bindReset(handlers.onReset);
     }

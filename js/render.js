@@ -1,14 +1,25 @@
 /*
- * CVYap — A4 önizleme katmanı
- * State'i #cvCanvas içine basar. Kullanıcı metni her zaman textContent ile
- * yazılır (HTML olarak yorumlanmaz). İki mod:
- *   - preview: boş alanlarda soluk örnek veri gösterilir (cv-placeholder)
- *   - export : örnek veri hiç basılmaz, boş bölümler gizlenir (PDF için)
+ * CVYap — Şablon motoru ve A4 önizleme katmanı
+ *
+ * State + şablon tanımı (js/templates.js) → #cvCanvas içinde CV DOM'u.
+ * Kullanıcı metni her zaman textContent ile yazılır (HTML olarak yorumlanmaz).
+ *
+ * Modlar:
+ *   preview — boş alanlarda soluk örnek veri (cv-placeholder) gösterilir
+ *   export  — örnek veri basılmaz, boş bölümler hiç oluşturulmaz (PDF / taşma ölçümü)
+ *
+ * Otomatik sığdırma: fit:true verilirse içerik A4'e sığana kadar yazı ölçeği
+ * (--s) adım adım küçültülür (en fazla MIN_SCALE'e kadar). Yine sığmazsa
+ * overflowing:true döner ve arayüz kullanıcıyı uyarır.
  */
 (function (CVYap) {
     'use strict';
 
     const S = CVYap.state;
+    const TPL = CVYap.templates;
+
+    const MIN_SCALE = 0.8;
+    const SCALE_STEP = 0.025;
 
     // Kurgusal örnek veriler: formdaki placeholder'larla birebir aynı tutulur.
     const SAMPLE = Object.freeze({
@@ -24,13 +35,6 @@
         certificates: 'AWS Certified, Agile Scrum Master'
     });
 
-    // Kayıt içinde boş kalan alt alanlar için önizleme etiketleri.
-    const ITEM_FALLBACKS = Object.freeze({
-        education: { school: 'Okul Adı', department: 'Bölüm', date: 'Tarih' },
-        experience: { company: 'Şirket', position: 'Pozisyon', date: 'Tarih', description: 'İş açıklaması.' },
-        projects: { name: 'Proje Adı', tech: 'Teknolojiler', description: 'Proje açıklaması.' }
-    });
-
     // Liste boşken önizlemede gösterilen soluk örnek kayıtlar (form placeholder'larıyla aynı)
     const SAMPLE_ITEMS = Object.freeze({
         education: { school: 'Örnek Üniversitesi', department: 'Bilgisayar Mühendisliği', date: '2018 - 2022' },
@@ -41,251 +45,342 @@
         projects: { name: 'E-Ticaret Uygulaması', tech: 'React, Node.js', description: 'Ürün listeleme, sepet ve ödeme adımlarını içeren tam yığın proje.' }
     });
 
-    const CONTACT_ICONS = Object.freeze({
-        phone: 'fa-solid fa-phone',
-        email: 'fa-solid fa-envelope',
-        location: 'fa-solid fa-location-dot'
+    // Kayıt içindeki boş alt alanlar için önizleme etiketleri
+    const ITEM_FALLBACKS = Object.freeze({
+        education: { title: 'Okul Adı', org: 'Bölüm', date: 'Tarih' },
+        experience: { title: 'Pozisyon', org: 'Şirket', date: 'Tarih', desc: 'İş açıklaması.' },
+        projects: { title: 'Proje Adı', org: 'Teknolojiler', desc: 'Proje açıklaması.' }
     });
 
-    let refs = null;
+    // Kayıt alanlarının ortak entry yapısına eşlenmesi
+    const ITEM_MAP = Object.freeze({
+        experience: { title: 'position', org: 'company', date: 'date', desc: 'description' },
+        education: { title: 'school', org: 'department', date: 'date', desc: null },
+        projects: { title: 'name', org: 'tech', date: null, desc: 'description' }
+    });
 
-    function $(id) { return document.getElementById(id); }
+    const CONTACT_FIELDS = Object.freeze([
+        { key: 'email', icon: 'fa-solid fa-envelope' },
+        { key: 'phone', icon: 'fa-solid fa-phone' },
+        { key: 'location', icon: 'fa-solid fa-location-dot' }
+    ]);
 
-    function sectionOf(el) { return el ? el.closest('.cv-section') : null; }
-
-    function collectRefs() {
-        const r = {
-            canvas: $('cvCanvas'),
-            fullName: $('renderFullName'),
-            title: $('renderTitle'),
-            about: $('renderAbout'),
-            phone: $('renderPhone'),
-            email: $('renderEmail'),
-            location: $('renderLocation'),
-            photo: $('renderPhoto'),
-            avatarIcon: $('defaultAvatarIcon'),
-            skills: $('renderSkills'),
-            languages: $('renderLangs'),
-            certificates: $('renderCert'),
-            education: $('renderEducationList'),
-            experience: $('renderExperienceList'),
-            projects: $('renderProjectList')
-        };
-        r.sidebar = r.canvas ? r.canvas.querySelector('.cv-sidebar') : null;
-        r.main = r.canvas ? r.canvas.querySelector('.cv-main-content') : null;
-        r.contactSection = sectionOf(r.phone || r.email || r.location);
-        r.profileBox = r.canvas ? r.canvas.querySelector('.profile-box') : null;
-        return r;
-    }
-
+    // ------------------------------------------------------------------
+    // DOM yardımcıları
+    // ------------------------------------------------------------------
     function el(tag, className, text) {
         const node = document.createElement(tag);
         if (className) node.className = className;
-        if (text !== undefined) node.textContent = text;
+        if (text !== undefined && text !== null) node.textContent = text;
         return node;
     }
 
-    /** Değer varsa onu, yoksa (preview modunda) soluk örneği yazar. Görünürlük döner. */
-    function setText(node, value, sample, mode) {
-        if (!node) return false;
-        const v = String(value || '').trim();
-        if (v) {
-            node.textContent = v;
-            node.classList.remove('cv-placeholder');
-            node.hidden = false;
-            return true;
-        }
-        if (mode === 'preview' && sample) {
-            node.textContent = sample;
-            node.classList.add('cv-placeholder');
-            node.hidden = false;
-            return false;
-        }
-        node.textContent = '';
-        node.classList.remove('cv-placeholder');
-        node.hidden = true;
-        return false;
+    function trimmed(v) { return String(v || '').trim(); }
+
+    /** Değer varsa düz metin; yoksa preview modunda soluk örnek; export'ta null. */
+    function textOrSample(tag, className, value, sample, mode) {
+        const v = trimmed(value);
+        if (v) return el(tag, className, v);
+        if (mode === 'preview' && sample) return el(tag, (className ? className + ' ' : '') + 'cv-placeholder', sample);
+        return null;
     }
 
-    function setContact(node, key, value, mode) {
-        if (!node) return false;
-        const v = String(value || '').trim();
-        const text = v || (mode === 'preview' ? SAMPLE[key] : '');
-        node.replaceChildren();
-        if (!text) {
-            node.hidden = true;
-            return false;
-        }
-        const icon = el('i', CONTACT_ICONS[key]);
-        icon.setAttribute('aria-hidden', 'true');
-        node.append(icon, document.createTextNode(' ' + text));
-        node.classList.toggle('cv-placeholder', !v);
-        node.hidden = false;
-        return Boolean(v);
+    function append(parent, children) {
+        children.forEach(child => { if (child) parent.appendChild(child); });
+        return parent;
     }
 
-    function renderList(ul, text, sample, mode) {
-        if (!ul) return false;
+    function initials(p) {
+        const a = trimmed(p.name).charAt(0);
+        const b = trimmed(p.surname).charAt(0);
+        return (a + b).toLocaleUpperCase('tr-TR');
+    }
+
+    /** Çok satırlı açıklama → madde listesi; tek satır → paragraf */
+    function description(text, className) {
+        const lines = String(text || '').split('\n').map(s => s.trim()).filter(Boolean);
+        if (!lines.length) return null;
+        const bulletLike = lines.length > 1 || /^[-•*–]\s*/.test(lines[0]);
+        if (!bulletLike) return el('p', className, lines[0]);
+        const ul = el('ul', className + ' cv-bullets');
+        lines.forEach(line => ul.appendChild(el('li', '', line.replace(/^[-•*–]\s*/, ''))));
+        return ul;
+    }
+
+    // ------------------------------------------------------------------
+    // Bölüm içerikleri
+    // ------------------------------------------------------------------
+    function buildEntry(listName, item, mode, isSample) {
+        const map = ITEM_MAP[listName];
+        const fb = ITEM_FALLBACKS[listName];
+        const entry = el('div', 'cv-entry cv-entry--' + listName + (isSample ? ' cv-placeholder' : ''));
+        const ph = isSample ? 'export' : mode; // örnek kaydın içinde ikinci kez soluklaştırma yapılmaz
+
+        const date = map.date ? textOrSample('div', 'cv-entry-date', item[map.date], fb.date, ph) : null;
+        const main = el('div', 'cv-entry-main');
+        const head = append(el('div', 'cv-entry-head'), [
+            textOrSample('h4', 'cv-entry-title', item[map.title], fb.title, ph),
+            textOrSample('div', 'cv-entry-org', item[map.org], fb.org, ph)
+        ]);
+        main.appendChild(head);
+
+        if (map.desc) {
+            if (trimmed(item[map.desc])) main.appendChild(description(item[map.desc], 'cv-entry-desc'));
+            else if (ph === 'preview' && fb.desc) main.appendChild(el('p', 'cv-entry-desc cv-placeholder', fb.desc));
+        }
+
+        // Tarih sütunlu düzenlerde hizanın bozulmaması için boş tarih yeri korunur
+        entry.appendChild(date || el('div', 'cv-entry-date cv-entry-date--empty'));
+        entry.appendChild(main);
+        return entry;
+    }
+
+    function buildEntries(listName, items, mode) {
+        const wrap = el('div', 'cv-entries');
+        let count = 0;
+        (items || []).forEach(item => {
+            if (S.isItemEmpty(listName, item)) return;
+            wrap.appendChild(buildEntry(listName, item, mode, false));
+            count++;
+        });
+        if (!count && mode === 'preview') {
+            wrap.appendChild(buildEntry(listName, SAMPLE_ITEMS[listName], mode, true));
+        }
+        return { node: wrap.childNodes.length ? wrap : null, hasContent: count > 0 };
+    }
+
+    function buildList(text, sample, style, mode) {
         let items = S.parseCommaList(text);
         let isSample = false;
         if (!items.length && mode === 'preview' && sample) {
             items = S.parseCommaList(sample);
             isSample = true;
         }
-        const frag = document.createDocumentFragment();
-        items.forEach(item => frag.appendChild(el('li', isSample ? 'cv-placeholder' : '', item)));
-        ul.replaceChildren(frag);
-        return items.length > 0 && !isSample;
-    }
+        if (!items.length) return { node: null, hasContent: false };
 
-    /** Bir kayıt alanını yazar; boşsa preview'da soluk etiket, export'ta hiçbir şey. */
-    function itemText(tag, className, value, fallback, mode) {
-        const v = String(value || '').trim();
-        if (!v && mode !== 'preview') return null;
-        const node = el(tag, className, v || fallback);
-        if (!v) node.classList.add('cv-placeholder');
-        return node;
-    }
-
-    const ITEM_BUILDERS = {
-        education(item, mode) {
-            const f = ITEM_FALLBACKS.education;
-            return [
-                itemText('h4', '', item.school, f.school, mode),
-                itemText('div', 'date', item.date, f.date, mode),
-                itemText('p', '', item.department, f.department, mode)
-            ];
-        },
-        experience(item, mode) {
-            const f = ITEM_FALLBACKS.experience;
-            const position = String(item.position || '').trim();
-            const company = String(item.company || '').trim();
-            let heading;
-            if (mode === 'preview') {
-                heading = el('h4');
-                heading.append(
-                    itemText('span', '', position, f.position, mode),
-                    document.createTextNode(' - '),
-                    itemText('span', '', company, f.company, mode)
-                );
-            } else if (position || company) {
-                heading = el('h4', '', [position, company].filter(Boolean).join(' - '));
-            }
-            return [
-                heading || null,
-                itemText('div', 'date', item.date, f.date, mode),
-                itemText('p', 'cv-multiline', item.description, f.description, mode)
-            ];
-        },
-        projects(item, mode) {
-            const f = ITEM_FALLBACKS.projects;
-            return [
-                itemText('h4', '', item.name, f.name, mode),
-                itemText('div', 'date', item.tech, f.tech, mode),
-                itemText('p', 'cv-multiline', item.description, f.description, mode)
-            ];
-        }
-    };
-
-    const ITEM_CLASSES = { education: 'education-item', experience: 'experience-item', projects: 'project-item' };
-
-    function renderItems(container, listName, items, mode) {
-        if (!container) return false;
-        const frag = document.createDocumentFragment();
-        let count = 0;
-        (items || []).forEach(item => {
-            if (S.isItemEmpty(listName, item)) return; // tamamen boş kayıt basılmaz
-            const wrap = el('div', ITEM_CLASSES[listName]);
-            ITEM_BUILDERS[listName](item, mode).forEach(child => { if (child) wrap.appendChild(child); });
-            frag.appendChild(wrap);
-            count++;
-        });
-        if (count === 0 && mode === 'preview' && SAMPLE_ITEMS[listName]) {
-            const sample = el('div', ITEM_CLASSES[listName] + ' cv-placeholder');
-            ITEM_BUILDERS[listName](SAMPLE_ITEMS[listName], mode).forEach(child => { if (child) sample.appendChild(child); });
-            frag.appendChild(sample);
-        }
-        container.replaceChildren(frag);
-        return count > 0;
-    }
-
-    function renderPhoto(photo, mode) {
-        // PDF'te fotoğraf yoksa boş avatar dairesi basılmaz.
-        if (refs.profileBox) refs.profileBox.hidden = mode === 'export' && !photo;
-        if (!refs.photo) return;
-        if (photo) {
-            if (refs.photo.getAttribute('src') !== photo) refs.photo.src = photo;
-            refs.photo.style.display = 'block';
-            if (refs.avatarIcon) refs.avatarIcon.style.display = 'none';
+        let node;
+        if (style === 'inline') {
+            node = el('p', 'cv-inline' + (isSample ? ' cv-placeholder' : ''));
+            items.forEach((item, i) => {
+                if (i) node.appendChild(el('span', 'cv-sep', ' · '));
+                node.appendChild(el('span', 'cv-inline-item', item));
+            });
         } else {
-            refs.photo.removeAttribute('src');
-            refs.photo.style.display = 'none';
-            if (refs.avatarIcon) refs.avatarIcon.style.display = '';
+            node = el('ul', (style === 'chips' ? 'cv-chips' : 'cv-list') + (isSample ? ' cv-placeholder' : ''));
+            items.forEach(item => node.appendChild(el('li', '', item)));
         }
+        return { node, hasContent: !isSample };
     }
 
-    /** Bölümü export modunda içerik yoksa gizler; preview'da her zaman gösterir. */
-    function toggleSection(section, hasContent, mode) {
-        if (!section) return;
-        section.hidden = mode === 'export' && !hasContent;
+    function buildContact(p, mode, variant) {
+        const list = el('ul', 'cv-contact cv-contact--' + variant);
+        let real = 0;
+        CONTACT_FIELDS.forEach(f => {
+            const v = trimmed(p[f.key]);
+            const text = v || (mode === 'preview' ? SAMPLE[f.key] : '');
+            if (!text) return;
+            const li = el('li', v ? '' : 'cv-placeholder');
+            if (variant === 'list') {
+                const icon = el('i', f.icon + ' cv-contact-icon');
+                icon.setAttribute('aria-hidden', 'true');
+                li.appendChild(icon);
+            }
+            li.appendChild(el('span', 'cv-contact-text', text));
+            list.appendChild(li);
+            if (v) real++;
+        });
+        return { node: list.childNodes.length ? list : null, hasContent: real > 0 };
+    }
+
+    /** Tek bölüm (başlık + gövde). Export modunda içerik yoksa null. */
+    function buildSection(key, state, def, mode) {
+        const style = (def.listStyle && def.listStyle[key]) || 'list';
+        let r;
+        switch (key) {
+            case 'about':
+                r = {
+                    node: textOrSample('p', 'cv-about', state.personal.about, SAMPLE.about, mode),
+                    hasContent: Boolean(trimmed(state.personal.about))
+                };
+                break;
+            case 'experience':
+            case 'education':
+            case 'projects':
+                r = buildEntries(key, state[key], mode);
+                break;
+            case 'skills':
+            case 'languages':
+            case 'certificates':
+                r = buildList(state[key], SAMPLE[key], style, mode);
+                break;
+            case 'contact':
+                r = buildContact(state.personal, mode, 'list');
+                break;
+            default:
+                return null;
+        }
+
+        if (!r.node || (mode === 'export' && !r.hasContent)) return null;
+
+        const section = el('section', 'cv-sec cv-sec--' + key);
+        section.append(
+            el('h2', 'cv-sec-title', TPL.label(def, key)),
+            append(el('div', 'cv-sec-body'), [r.node])
+        );
+        return section;
+    }
+
+    function buildSections(keys, state, def, mode) {
+        return (keys || []).map(key => buildSection(key, state, def, mode)).filter(Boolean);
+    }
+
+    // ------------------------------------------------------------------
+    // Başlık ve fotoğraf
+    // ------------------------------------------------------------------
+    function buildPhoto(state, def, mode) {
+        if (!def.photo) return null;
+        const p = state.personal;
+        const box = el('div', 'cv-photo');
+        if (p.photo) {
+            const img = el('img');
+            img.src = p.photo;
+            img.alt = '';
+            box.appendChild(img);
+            return box;
+        }
+        const ini = initials(p);
+        if (def.monogram && ini) {
+            box.classList.add('cv-photo--monogram');
+            box.appendChild(el('span', 'cv-monogram', ini));
+            return box;
+        }
+        if (mode === 'preview') {
+            box.classList.add('cv-photo--empty', 'cv-placeholder');
+            const icon = el('i', 'fa-solid fa-user');
+            icon.setAttribute('aria-hidden', 'true');
+            box.appendChild(icon);
+            return box;
+        }
+        return null; // PDF'te boş fotoğraf çerçevesi basılmaz
+    }
+
+    function buildHeader(state, def, mode, withPhoto) {
+        const p = state.personal;
+        const header = el('header', 'cv-header');
+        const text = el('div', 'cv-head-text');
+
+        const fullName = [p.name, p.surname].map(trimmed).filter(Boolean).join(' ');
+        append(text, [
+            textOrSample('h1', 'cv-name', fullName, SAMPLE.name + ' ' + SAMPLE.surname, mode),
+            textOrSample('div', 'cv-title', p.title, SAMPLE.title, mode)
+        ]);
+        if (def.contactInHeader) {
+            const c = buildContact(p, mode, 'inline');
+            if (c.node) text.appendChild(c.node);
+        }
+
+        const photo = withPhoto ? buildPhoto(state, def, mode) : null;
+        if (photo) header.appendChild(photo);
+        else header.classList.add('cv-header--no-photo');
+        header.appendChild(text);
+        return header;
+    }
+
+    // ------------------------------------------------------------------
+    // Yerleşimler
+    // ------------------------------------------------------------------
+    function column(className, children) {
+        const col = el('div', className);
+        col.setAttribute('data-fit', '');
+        return append(col, children);
+    }
+
+    function buildDocument(state, def, mode) {
+        const root = el('article', `cv cv--${state.template} cv--layout-${def.layout}`);
+        if (def.centered) root.classList.add('cv--centered');
+
+        const mainSecs = buildSections(def.main, state, def, mode);
+        const sideSecs = buildSections(def.side, state, def, mode);
+
+        switch (def.layout) {
+            case 'band-left':
+                root.appendChild(buildHeader(state, def, mode, true));
+                root.appendChild(append(el('div', 'cv-cols'), [column('cv-side', sideSecs), column('cv-main', mainSecs)]));
+                break;
+
+            case 'band-right':
+                root.appendChild(buildHeader(state, def, mode, true));
+                root.appendChild(append(el('div', 'cv-cols'), [column('cv-main', mainSecs), column('cv-side', sideSecs)]));
+                break;
+
+            case 'rail-left':
+                root.appendChild(column('cv-side', [buildPhoto(state, def, mode)].concat(sideSecs)));
+                root.appendChild(column('cv-main', [buildHeader(state, def, mode, false)].concat(mainSecs)));
+                break;
+
+            default: { // single, gutter-dates, gutter-titles
+                root.appendChild(buildHeader(state, def, mode, def.photo));
+                const body = column('cv-body', mainSecs);
+                const footerSecs = buildSections(def.footer, state, def, mode);
+                if (footerSecs.length) body.appendChild(append(el('div', 'cv-footer-grid'), footerSecs));
+                root.appendChild(body);
+            }
+        }
+        return root;
+    }
+
+    // ------------------------------------------------------------------
+    // Ölçüm ve sığdırma
+    // ------------------------------------------------------------------
+    function canvasEl() { return document.getElementById('cvCanvas'); }
+
+    function isOverflowing() {
+        const canvas = canvasEl();
+        if (!canvas) return false;
+        const boxes = canvas.querySelectorAll('[data-fit]');
+        for (let i = 0; i < boxes.length; i++) {
+            if (boxes[i].scrollHeight > boxes[i].clientHeight + 1) return true;
+        }
+        return false;
+    }
+
+    function setScale(root, scale) {
+        root.style.setProperty('--s', scale.toFixed(3));
     }
 
     /**
      * State'i önizlemeye basar.
      * @param {object} state
-     * @param {{mode?: 'preview'|'export'}} [options]
+     * @param {{mode?: 'preview'|'export', fit?: boolean, scale?: number}} [options]
+     * @returns {{scale: number, overflowing: boolean}}
      */
     function render(state, options) {
-        if (!refs) refs = collectRefs();
-        if (!refs.canvas) return;
-        const mode = options && options.mode === 'export' ? 'export' : 'preview';
-        const p = state.personal;
+        const canvas = canvasEl();
+        if (!canvas) return { scale: 1, overflowing: false };
+        const opts = options || {};
+        const mode = opts.mode === 'export' ? 'export' : 'preview';
+        const def = TPL.get(state.template);
 
-        // Şablon sınıfı: mevcut diğer sınıfları koruyarak sadece şablonu değiştir.
-        S.TEMPLATES.forEach(t => refs.canvas.classList.toggle(t, t === state.template));
-        refs.canvas.classList.add('a4-paper');
+        const root = buildDocument(state, def, mode);
+        let scale = typeof opts.scale === 'number' ? opts.scale : 1;
+        setScale(root, scale);
+        canvas.replaceChildren(root);
+        canvas.dataset.template = state.template;
 
-        // İsim: ikisi de boşsa örnek isim; biri doluysa sadece dolu olan.
-        const fullName = [p.name, p.surname].map(s => String(s || '').trim()).filter(Boolean).join(' ');
-        setText(refs.fullName, fullName.toLocaleUpperCase('tr-TR'),
-            (SAMPLE.name + ' ' + SAMPLE.surname).toLocaleUpperCase('tr-TR'), mode);
-        setText(refs.title, p.title, SAMPLE.title, mode);
-
-        const hasAbout = setText(refs.about, p.about, SAMPLE.about, mode);
-        if (refs.about) refs.about.classList.add('cv-multiline');
-        toggleSection(sectionOf(refs.about), hasAbout, mode);
-
-        const hasContact = [
-            setContact(refs.phone, 'phone', p.phone, mode),
-            setContact(refs.email, 'email', p.email, mode),
-            setContact(refs.location, 'location', p.location, mode)
-        ].some(Boolean);
-        toggleSection(refs.contactSection, hasContact, mode);
-
-        renderPhoto(p.photo, mode);
-
-        toggleSection(sectionOf(refs.skills), renderList(refs.skills, state.skills, SAMPLE.skills, mode), mode);
-        toggleSection(sectionOf(refs.languages), renderList(refs.languages, state.languages, SAMPLE.languages, mode), mode);
-        toggleSection(sectionOf(refs.certificates), renderList(refs.certificates, state.certificates, SAMPLE.certificates, mode), mode);
-
-        toggleSection(sectionOf(refs.education), renderItems(refs.education, 'education', state.education, mode), mode);
-        toggleSection(sectionOf(refs.experience), renderItems(refs.experience, 'experience', state.experience, mode), mode);
-        toggleSection(sectionOf(refs.projects), renderItems(refs.projects, 'projects', state.projects, mode), mode);
+        let overflowing = isOverflowing();
+        if (opts.fit) {
+            while (overflowing && scale > MIN_SCALE + 0.0001) {
+                scale = Math.max(MIN_SCALE, scale - SCALE_STEP);
+                setScale(root, scale);
+                overflowing = isOverflowing();
+            }
+        }
+        return { scale, overflowing };
     }
 
-    /** İçerik A4 sayfasından taşıyor mu? (PDF'de kesilecek kısım var mı) */
-    function isOverflowing() {
-        if (!refs) refs = collectRefs();
-        if (!refs.canvas) return false;
-        // Bölümler sütun içinde alanı paylaştığı için taşan bir bölüm bir sonrakinin
-        // üstüne binebilir; bu yüzden hem sütunlar hem tek tek bölümler ölçülür.
-        const boxes = [refs.main, refs.sidebar]
-            .concat(Array.from(refs.canvas.querySelectorAll('.cv-section')))
-            .filter(box => box && !box.hidden);
-        return boxes.some(box => box.scrollHeight > box.clientHeight + 2);
-    }
-
-    // CV doluluk kontrolü: puan değil, temel bölümlerin doldurulup doldurulmadığı.
+    // ------------------------------------------------------------------
+    // CV doluluk kontrolü: puan değil, temel bölümlerin doldurulup doldurulmadığı
+    // ------------------------------------------------------------------
     const COMPLETENESS_CHECKS = [
         { label: 'Ad ve soyad', test: s => s.personal.name.trim() && s.personal.surname.trim() },
         { label: 'Profesyonel unvan', test: s => s.personal.title.trim() },
@@ -305,5 +400,5 @@
         return { percent: Math.round((done / COMPLETENESS_CHECKS.length) * 100), missing };
     }
 
-    CVYap.render = { render, isOverflowing, completeness, SAMPLE };
+    CVYap.render = { render, isOverflowing, completeness, SAMPLE, MIN_SCALE };
 })(window.CVYap = window.CVYap || {});

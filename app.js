@@ -12,7 +12,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const CVYap = window.CVYap || {};
     const { state: S, storage, render: R, ui, pdf } = CVYap;
 
-    if (!S || !storage || !R || !ui || !pdf) {
+    if (!S || !CVYap.templates || !storage || !R || !ui || !pdf) {
         console.error('[CVYap] Modüller yüklenemedi. js/ klasörünün yayınlandığından emin olun.');
         return;
     }
@@ -29,13 +29,12 @@ document.addEventListener('DOMContentLoaded', () => {
         frameRequested = false;
         const state = store.getState();
 
-        // Taşma kontrolü örnek veriler olmadan yapılır (sadece gerçek içerik),
-        // ardından kullanıcıya soluk örnekli önizleme gösterilir.
-        R.render(state, { mode: 'export' });
-        const overflowing = R.isOverflowing();
-        R.render(state, { mode: 'preview' });
+        // 1) Örnek veriler olmadan (PDF ile aynı içerik) ölç ve gerekirse yazıyı küçült.
+        const fit = R.render(state, { mode: 'export', fit: true });
+        // 2) Kullanıcıya aynı ölçekte, boş alanlarda soluk örnekli önizleme göster.
+        R.render(state, { mode: 'preview', scale: fit.scale });
 
-        ui.syncOverflowWarning(overflowing);
+        ui.syncOverflowWarning(fit.overflowing, fit.scale);
         ui.syncCompleteness(R.completeness(state));
         ui.syncTemplateSelect(state);
         ui.syncPhotoControls(state);
@@ -81,8 +80,18 @@ document.addEventListener('DOMContentLoaded', () => {
         canvas: document.getElementById('cvCanvas'),
         button: document.getElementById('downloadPdf'),
         getState: () => store.getState(),
-        renderAs: mode => R.render(store.getState(), { mode })
+        renderAs: mode => (mode === 'export'
+            ? R.render(store.getState(), { mode: 'export', fit: true })
+            : paint())
     });
+
+    // Yazı tipleri yüklendiğinde ölçüler değişir: yeniden ölç ve çiz.
+    if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(schedulePaint);
+        if (typeof document.fonts.addEventListener === 'function') {
+            document.fonts.addEventListener('loadingdone', schedulePaint);
+        }
+    }
 
     // 5) İlk boyama ve form doldurma
     ui.syncAll(store.getState());

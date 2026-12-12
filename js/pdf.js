@@ -36,6 +36,32 @@
             .replace(/^_+|_+$/g, '');
     }
 
+    /**
+     * html2canvas, CSS text-transform'u kendisi ve Türkçe kurallarını bilmeden
+     * uygular: "İ" → "I" olur, küçük harfe çevirmede ise metin uzayıp dışa
+     * aktarma hata verir. Bu yüzden yakalamadan hemen önce dönüşümü tr-TR ile
+     * metne işleyip CSS dönüşümünü kapatıyoruz. DOM, sonrasında önizleme
+     * render'ıyla zaten yeniden kurulur.
+     */
+    function bakeTextTransforms(root) {
+        if (!root) return;
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        const jobs = [];
+        let node;
+        while ((node = walker.nextNode())) {
+            const parent = node.parentElement;
+            if (!parent || !node.nodeValue.trim()) continue;
+            const tt = getComputedStyle(parent).textTransform;
+            if (tt === 'uppercase' || tt === 'lowercase') jobs.push([node, parent, tt]);
+        }
+        jobs.forEach(([textNode, parent, tt]) => {
+            textNode.nodeValue = tt === 'uppercase'
+                ? textNode.nodeValue.toLocaleUpperCase('tr-TR')
+                : textNode.nodeValue.toLocaleLowerCase('tr-TR');
+            parent.style.textTransform = 'none';
+        });
+    }
+
     function buildFilename(state) {
         const name = slug([state.personal.name, state.personal.surname].join(' '));
         return (name ? 'CVYap_' + name : 'CVYap_Ozgecmis') + '.pdf';
@@ -57,12 +83,15 @@
         button.addEventListener('click', async () => {
             if (busy) return;
 
-            // Taşma kontrolü örnek veriler olmadan yapılmalı.
-            renderAs('export');
-            const overflowing = CVYap.render.isOverflowing();
+            // PDF içeriği: örnek veriler olmadan, sayfaya sığdırılmış hali.
+            if (document.fonts && document.fonts.ready) {
+                try { await document.fonts.ready; } catch (e) { /* yoksay */ }
+            }
+            const fitResult = renderAs('export');
+            const overflowing = fitResult ? fitResult.overflowing : CVYap.render.isOverflowing();
             if (overflowing) {
                 const proceed = window.confirm(
-                    'CV içeriğiniz tek A4 sayfasına sığmıyor. Taşan kısım PDF\'de görünmeyecek.\n\n' +
+                    'CV içeriğiniz yazılar küçültüldüğü halde tek A4 sayfasına sığmıyor. Taşan kısım PDF\'de görünmeyecek.\n\n' +
                     'Metinleri kısaltmanızı öneririz. Yine de indirmek istiyor musunuz?'
                 );
                 if (!proceed) {
@@ -72,6 +101,7 @@
             }
 
             busy = true;
+            bakeTextTransforms(canvas);
             const originalButtonHtml = button.innerHTML;
             const originalCanvasStyle = canvas.getAttribute('style');
             const originalBodyOverflow = document.body.style.overflow;
@@ -102,7 +132,9 @@
                     margin: 0,
                     filename: buildFilename(getState()),
                     image: { type: 'jpeg', quality: 1.0 },
-                    pagebreak: { mode: ['avoid-all', 'css', 'legacy'] },
+                    // Tek sayfa: otomatik sayfa bölme kapalı (avoid-all, sayfa sonuna denk gelen
+                    // sütunları boş bir "ikinci sayfaya" itip üstte boşluk bırakıyordu).
+                    pagebreak: { mode: ['legacy'] },
                     html2canvas: {
                         scale: 2,
                         useCORS: true,

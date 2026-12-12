@@ -760,976 +760,18 @@ html, body {
     align-items: flex-start;
 }
 
-/* Ana Konteyner - Zorla 1123px Kilitlendi */
+/* A4 sayfa kabı. CV'nin kendisi (yerleşim ve 8 şablon) css/cv-templates.css içindedir. */
 .a4-paper,
 #cvCanvas {
-    width: 794px !important;
-    height: 1123px !important;
-    min-width: 794px !important;
-    min-height: 1123px !important;
-    max-width: 794px !important;
-    max-height: 1123px !important;
-    background: #ffffff !important;
+    width: 794px;
+    height: 1123px;
+    flex: 0 0 auto;
+    margin: 0 auto;
+    background: #ffffff;
     color: #0f172a;
     box-shadow: 0 0 30px rgba(0, 0, 0, 0.6);
-    display: flex !important;
-    flex-direction: row !important;
-    box-sizing: border-box !important;
-    overflow: hidden !important; /* Asla dışarı taşıp 2. sayfayı tetiklemez */
-    margin: 0 auto;
-}
-
-/* Sol Gri Sütun - Zorla 1123px Kilitlendi */
-.cv-sidebar {
-    width: 260px !important;
-    min-width: 260px !important;
-    max-width: 260px !important;
-    height: 1123px !important;
-    min-height: 1123px !important;
-    max-height: 1123px !important;
-    background-color: var(--template-sidebar-bg, #f1f5f9) !important;
-    padding: 24px 12px !important;
-    border-right: 1px solid var(--template-border, #cbd5e1) !important;
-    box-sizing: border-box !important;
-    display: flex !important;
-    flex-direction: column !important;
-    justify-content: flex-start !important;
-    overflow: hidden !important;
-}
-
-/* Sağ Beyaz Alan - Zorla 1123px Kilitlendi */
-.cv-main-content {
-    width: 534px !important; /* 794 - 260 = 534 */
-    min-width: 534px !important;
-    max-width: 534px !important;
-    height: 1123px !important;
-    min-height: 1123px !important;
-    max-height: 1123px !important;
-    background-color: #ffffff !important;
-    padding: 24px 20px !important;
-    box-sizing: border-box !important;
-    display: flex !important;
-    flex-direction: column !important;
-    justify-content: flex-start !important;
-    overflow-wrap: anywhere;
-}
-
-.avatar-placeholder {
-    width: 90px;
-    height: 90px;
-    border-radius: 50%;
-    background: #e2e8f0;
-    margin: 0 auto 16px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 2rem;
-    color: #94a3b8;
     overflow: hidden;
 }
-
-.cv-section h3 {
-    font-size: 0.9rem;
-    line-height: 1.25;
-    font-weight: 800;
-    letter-spacing: 0.5px;
-    color: var(--template-accent, #4f46e5);
-    margin-top: 12px;
-}
-
-.cv-section hr {
-    border: none;
-    border-top: 1px solid var(--template-border, #cbd5e1);
-    margin: 4px 0 8px;
-}
-
-.contact-list {
-    margin-left: -2px;
-}
-
-.contact-list p {
-    font-size: 0.84rem;
-    line-height: 1.42;
-    color: var(--template-sidebar-text, #334155);
-    margin-bottom: 7px;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    word-break: break-all;
-}
-
-.cv-sidebar ul {
-    list-style-type: square;
-    padding-left: 16px;
-    margin: 0;
-}
-
-.cv-sidebar ul li {
-    font-size: 0.84rem;
-    line-height: 1.42;
-    color: var(--template-sidebar-text, #334155);
-    margin-bottom: 7px;
-}
-
-.cv-main-header {
-    flex: 0 0 auto;
-    margin-bottom: 10px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--template-border, #e2e8f0);
-}
-
-.cv-main-header #renderFullName {
-    font-size: 1.8rem !important;
-    font-weight: 800;
-    color: #0f172a;
-    line-height: 1.18;
-}
-
-.cv-main-header #renderTitle {
-    font-size: 1.05rem !important;
-    color: var(--template-accent, var(--primary)) !important;
-    font-weight: 600;
-    line-height: 1.35;
-}
-
-.cv-main-content > .cv-section {
-    margin-bottom: 0 !important;
-}
-
-.cv-main-content .cv-section p {
-    font-size: 0.86rem;
-    color: #334155;
-    line-height: 1.52;
-    overflow-wrap: anywhere;
-}
-
-.education-item, .experience-item, .project-item {
-    margin-bottom: 10px;
-}
-
-.education-item h4, .experience-item h4, .project-item h4 {
-    font-size: 0.88rem;
-    line-height: 1.35;
-    font-weight: 700;
-    color: #0f172a;
-    overflow-wrap: anywhere;
-}
-
-.education-item .date, .experience-item .date, .project-item .date {
-    font-size: 0.76rem;
-    line-height: 1.35;
-    color: #64748b;
-    font-weight: 600;
-}
-
-/* ==========================================================================
-   CV ŞABLON SİSTEMİ v2
-   - Bölümler doğal akışla dizilir (eski "alanı paylaş" düzeni bölümlerin
-     birbirinin üstüne binmesine yol açıyordu).
-   - Her şablon kendi değişkenleriyle renk, yazı tipi ve yerleşim kimliği alır.
-   - Ölçüler sabit A4: 794 × 1123 px. Taşma, js/render.js tarafından ölçülür.
-   ========================================================================== */
-
-.a4-paper {
-    --template-accent: #4f46e5;
-    --template-accent-soft: #eef2ff;
-    --template-sidebar-bg: #f8fafc;
-    --template-sidebar-text: #334155;
-    --template-sidebar-heading: var(--template-accent);
-    --template-border: #e2e8f0;
-    --template-ink: #0f172a;
-    --template-body: #334155;
-    --template-muted: #64748b;
-    --template-heading-font: 'Inter', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-    --template-body-font: 'Inter', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-    font-family: var(--template-body-font);
-    color: var(--template-body);
-    -webkit-font-smoothing: antialiased;
-}
-
-/* ---------- Ortak yerleşim ---------- */
-.a4-paper .cv-sidebar {
-    background-color: var(--template-sidebar-bg) !important;
-    color: var(--template-sidebar-text);
-    padding: 30px 20px !important;
-    gap: 0;
-}
-
-.a4-paper .cv-main-content {
-    padding: 34px 30px !important;
-    color: var(--template-body);
-}
-
-.a4-paper .profile-box {
-    margin-bottom: 22px;
-}
-
-.a4-paper .avatar-placeholder {
-    width: 96px;
-    height: 96px;
-    margin: 0 auto;
-    background: var(--template-accent-soft);
-    color: var(--template-accent);
-    border: 3px solid #ffffff;
-    box-shadow: 0 0 0 2px var(--template-accent);
-}
-
-.a4-paper .cv-sidebar > .cv-section,
-.a4-paper .cv-main-content > .cv-section,
-.a4-paper .cv-main-content > .cv-section:first-of-type,
-.a4-paper .cv-main-content > .cv-section:nth-of-type(n + 2) {
-    flex: 0 0 auto;
-    min-height: auto;
-    display: block;
-    margin: 0 0 20px !important;
-    padding: 0;
-    border-top: 0;
-}
-
-.a4-paper .cv-section h3 {
-    margin: 0 !important;
-    font-family: var(--template-heading-font);
-    font-size: 0.74rem;
-    font-weight: 800;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--template-accent);
-}
-
-.a4-paper .cv-sidebar .cv-section h3 {
-    color: var(--template-sidebar-heading);
-}
-
-.a4-paper .cv-section hr {
-    margin: 7px 0 11px !important;
-    border: 0;
-    border-top: 1px solid var(--template-border);
-}
-
-.a4-paper .contact-list {
-    margin: 0;
-}
-
-.a4-paper .contact-list p {
-    font-size: 0.8rem;
-    line-height: 1.45;
-    color: var(--template-sidebar-text);
-    margin-bottom: 8px;
-    gap: 8px;
-    align-items: flex-start;
-    word-break: normal;
-    overflow-wrap: anywhere;
-}
-
-.a4-paper .contact-list p i {
-    margin-top: 3px;
-    color: var(--template-accent);
-}
-
-.a4-paper .cv-sidebar ul {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-}
-
-.a4-paper .cv-sidebar ul li {
-    position: relative;
-    padding-left: 13px;
-    margin-bottom: 6px;
-    font-size: 0.8rem;
-    line-height: 1.45;
-    color: var(--template-sidebar-text);
-    overflow-wrap: anywhere;
-}
-
-.a4-paper .cv-sidebar ul li::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 0.58em;
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: var(--template-accent);
-}
-
-/* Başlık: ad ve unvan */
-.a4-paper .cv-main-header {
-    margin: 0 0 24px;
-    padding: 0 0 16px;
-    border-bottom: 2px solid var(--template-accent);
-}
-
-.a4-paper .cv-main-header #renderFullName {
-    font-family: var(--template-heading-font);
-    font-size: 2.05rem !important;
-    font-weight: 800;
-    line-height: 1.1;
-    letter-spacing: -0.01em;
-    color: var(--template-ink);
-}
-
-.a4-paper .cv-main-header #renderTitle {
-    margin-top: 6px;
-    font-size: 1rem !important;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    color: var(--template-accent) !important;
-}
-
-.a4-paper .cv-main-content .cv-section p {
-    font-size: 0.84rem;
-    line-height: 1.6;
-    color: var(--template-body);
-}
-
-/* Deneyim / eğitim / proje kayıtları: başlık solda, tarih sağda */
-.a4-paper .education-item,
-.a4-paper .experience-item,
-.a4-paper .project-item {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 14px;
-    row-gap: 2px;
-    margin-bottom: 13px;
-    break-inside: avoid;
-}
-
-.a4-paper .education-item:last-child,
-.a4-paper .experience-item:last-child,
-.a4-paper .project-item:last-child {
-    margin-bottom: 0;
-}
-
-.a4-paper .education-item h4,
-.a4-paper .experience-item h4,
-.a4-paper .project-item h4 {
-    grid-column: 1;
-    font-family: var(--template-heading-font);
-    font-size: 0.9rem;
-    font-weight: 700;
-    line-height: 1.35;
-    color: var(--template-ink);
-}
-
-.a4-paper .education-item .date,
-.a4-paper .experience-item .date,
-.a4-paper .project-item .date {
-    grid-column: 2;
-    grid-row: 1;
-    align-self: start;
-    max-width: 170px;
-    text-align: right;
-    font-size: 0.72rem;
-    font-weight: 700;
-    line-height: 1.5;
-    color: var(--template-muted);
-}
-
-/* Projelerde "tarih" alanı teknolojileri tutar: başlığın altında, etiket gibi */
-.a4-paper .project-item .date {
-    grid-column: 1 / -1;
-    grid-row: auto;
-    max-width: none;
-    text-align: left;
-    color: var(--template-accent);
-}
-
-.a4-paper .education-item p,
-.a4-paper .experience-item p,
-.a4-paper .project-item p {
-    grid-column: 1 / -1;
-    margin-top: 2px;
-}
-
-/* Uzun kelimeler/URL'ler yatay taşma oluşturmadan satıra kırılır */
-.a4-paper .cv-main-content,
-.a4-paper .cv-main-content * {
-    overflow-wrap: anywhere;
-}
-
-.a4-paper .contact-list p i {
-    width: 14px;
-    flex: 0 0 14px;
-    text-align: center;
-}
-
-/* ==========================================================================
-   1 — MINIMAL SLATE · sade, beyaz, ATS odaklı
-   ========================================================================== */
-.a4-paper.minimal-slate {
-    --template-accent: #334155;
-    --template-accent-soft: #f1f5f9;
-    --template-sidebar-bg: #f8fafc;
-    --template-sidebar-text: #334155;
-    --template-border: #e2e8f0;
-}
-
-.a4-paper.minimal-slate .cv-sidebar {
-    border-right: 1px solid #e2e8f0 !important;
-}
-
-.a4-paper.minimal-slate .cv-main-header {
-    border-bottom: 1px solid #cbd5e1;
-}
-
-.a4-paper.minimal-slate .cv-main-header #renderTitle {
-    color: #64748b !important;
-    text-transform: uppercase;
-    font-size: 0.82rem !important;
-    letter-spacing: 0.18em;
-}
-
-/* ==========================================================================
-   2 — CORPORATE NAVY · koyu lacivert panel, güven veren kurumsal görünüm
-   ========================================================================== */
-.a4-paper.corporate-navy {
-    --template-accent: #1d4ed8;
-    --template-accent-soft: #1e3a8a;
-    --template-sidebar-bg: #0f2547;
-    --template-sidebar-text: #dbe4f3;
-    --template-sidebar-heading: #93c5fd;
-    --template-border: #dbeafe;
-    --template-ink: #0f2547;
-}
-
-.a4-paper.corporate-navy .cv-sidebar {
-    width: 240px !important;
-    min-width: 240px !important;
-    max-width: 240px !important;
-    border-right: 0 !important;
-}
-
-.a4-paper.corporate-navy .cv-main-content {
-    width: 554px !important;
-    min-width: 554px !important;
-    max-width: 554px !important;
-}
-
-.a4-paper.corporate-navy .cv-sidebar .cv-section hr {
-    border-top-color: rgba(147, 197, 253, 0.28);
-}
-
-.a4-paper.corporate-navy .contact-list p i,
-.a4-paper.corporate-navy .cv-sidebar ul li::before {
-    color: #93c5fd;
-    background: #93c5fd;
-}
-
-.a4-paper.corporate-navy .contact-list p i {
-    background: none;
-}
-
-.a4-paper.corporate-navy .avatar-placeholder {
-    color: #bfdbfe;
-    border-color: #0f2547;
-    box-shadow: 0 0 0 2px #60a5fa;
-}
-
-.a4-paper.corporate-navy .cv-main-header {
-    margin: -34px -30px 26px;
-    padding: 36px 30px 22px;
-    background: #f1f5fb;
-    border-bottom: 4px solid #1d4ed8;
-}
-
-.a4-paper.corporate-navy .cv-main-content > .cv-section h3 {
-    display: inline-block;
-}
-
-/* ==========================================================================
-   3 — MODERN TECH · koyu ray, turkuaz vurgu, kod esintili başlıklar
-   ========================================================================== */
-.a4-paper.modern-tech {
-    --template-accent: #0d9488;
-    --template-accent-soft: #134e4a;
-    --template-sidebar-bg: #111827;
-    --template-sidebar-text: #d1d5db;
-    --template-sidebar-heading: #5eead4;
-    --template-border: #ccfbf1;
-    --template-ink: #111827;
-    --template-heading-font: 'JetBrains Mono', 'Cascadia Code', Consolas, 'Courier New', monospace;
-}
-
-.a4-paper.modern-tech .cv-sidebar {
-    width: 230px !important;
-    min-width: 230px !important;
-    max-width: 230px !important;
-    border-right: 0 !important;
-}
-
-.a4-paper.modern-tech .cv-main-content {
-    width: 564px !important;
-    min-width: 564px !important;
-    max-width: 564px !important;
-}
-
-.a4-paper.modern-tech .cv-section h3 {
-    letter-spacing: 0.06em;
-    font-size: 0.78rem;
-}
-
-.a4-paper.modern-tech .cv-section h3::before {
-    content: '// ';
-    opacity: 0.6;
-}
-
-.a4-paper.modern-tech .cv-sidebar .cv-section hr {
-    border-top-color: rgba(94, 234, 212, 0.2);
-}
-
-.a4-paper.modern-tech .avatar-placeholder {
-    border-radius: 18px;
-    color: #5eead4;
-    border-color: #111827;
-    box-shadow: 0 0 0 2px #14b8a6;
-}
-
-.a4-paper.modern-tech .contact-list p i {
-    color: #5eead4;
-}
-
-/* Beceri ve dil listeleri etiket (chip) olarak */
-.a4-paper.modern-tech .cv-sidebar ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-}
-
-.a4-paper.modern-tech .cv-sidebar ul li {
-    margin: 0;
-    padding: 3px 8px;
-    border: 1px solid rgba(94, 234, 212, 0.35);
-    border-radius: 4px;
-    background: rgba(20, 184, 166, 0.12);
-    font-size: 0.74rem;
-    color: #ccfbf1;
-}
-
-.a4-paper.modern-tech .cv-sidebar ul li::before {
-    display: none;
-}
-
-.a4-paper.modern-tech .cv-main-header {
-    border-bottom: 3px solid #14b8a6;
-}
-
-.a4-paper.modern-tech .cv-main-header #renderTitle {
-    font-family: var(--template-heading-font);
-    font-size: 0.9rem !important;
-}
-
-/* ==========================================================================
-   4 — CREATIVE MAGENTA · renkli üst bant, yumuşak köşeler, etiketler
-   ========================================================================== */
-.a4-paper.creative-magenta {
-    --template-accent: #be185d;
-    --template-accent-soft: #fce7f3;
-    --template-sidebar-bg: #fdf2f8;
-    --template-sidebar-text: #701a43;
-    --template-border: #fbcfe8;
-    --template-ink: #3b0a24;
-}
-
-.a4-paper.creative-magenta .cv-sidebar {
-    border-right: 0 !important;
-}
-
-.a4-paper.creative-magenta .cv-main-header {
-    margin: -34px -30px 26px;
-    padding: 40px 30px 26px;
-    background: linear-gradient(120deg, #9d174d 0%, #db2777 55%, #f472b6 100%);
-    border-bottom: 0;
-    border-radius: 0 0 0 36px;
-}
-
-.a4-paper.creative-magenta .cv-main-header #renderFullName,
-.a4-paper.creative-magenta .cv-main-header #renderTitle {
-    color: #ffffff !important;
-}
-
-.a4-paper.creative-magenta .avatar-placeholder {
-    width: 110px;
-    height: 110px;
-    box-shadow: 0 0 0 3px #f472b6;
-}
-
-.a4-paper.creative-magenta .cv-sidebar ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-}
-
-.a4-paper.creative-magenta .cv-sidebar ul li {
-    margin: 0;
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: #ffffff;
-    border: 1px solid #f9a8d4;
-    font-size: 0.74rem;
-}
-
-.a4-paper.creative-magenta .cv-sidebar ul li::before {
-    display: none;
-}
-
-.a4-paper.creative-magenta .cv-main-content > .cv-section h3 {
-    display: inline-block;
-    padding: 3px 10px;
-    border-radius: 999px;
-    background: #fce7f3;
-}
-
-.a4-paper.creative-magenta .cv-main-content > .cv-section hr {
-    display: none;
-}
-
-.a4-paper.creative-magenta .cv-main-content > .cv-section h3 {
-    margin-bottom: 10px !important;
-}
-
-/* ==========================================================================
-   5 — ELEGANT EMERALD · serif başlıklar, ortalanmış profil, sakin yeşil
-   ========================================================================== */
-.a4-paper.elegant-emerald {
-    --template-accent: #047857;
-    --template-accent-soft: #d1fae5;
-    --template-sidebar-bg: #f0fdf4;
-    --template-sidebar-text: #14532d;
-    --template-border: #bbf7d0;
-    --template-ink: #052e1c;
-    --template-heading-font: Georgia, 'Times New Roman', 'Noto Serif', serif;
-}
-
-.a4-paper.elegant-emerald .cv-sidebar {
-    width: 270px !important;
-    min-width: 270px !important;
-    max-width: 270px !important;
-    border-right: 1px solid #bbf7d0 !important;
-    text-align: center;
-}
-
-.a4-paper.elegant-emerald .cv-main-content {
-    width: 524px !important;
-    min-width: 524px !important;
-    max-width: 524px !important;
-    padding: 40px 34px !important;
-}
-
-.a4-paper.elegant-emerald .avatar-placeholder {
-    width: 112px;
-    height: 112px;
-    box-shadow: 0 0 0 1px #047857, 0 0 0 6px #f0fdf4, 0 0 0 7px #86efac;
-}
-
-.a4-paper.elegant-emerald .cv-section h3 {
-    font-weight: 700;
-    letter-spacing: 0.2em;
-    font-size: 0.78rem;
-}
-
-.a4-paper.elegant-emerald .cv-sidebar .contact-list p {
-    justify-content: center;
-}
-
-.a4-paper.elegant-emerald .cv-sidebar ul li {
-    padding-left: 0;
-}
-
-.a4-paper.elegant-emerald .cv-sidebar ul li::before {
-    display: none;
-}
-
-.a4-paper.elegant-emerald .cv-sidebar .cv-section hr {
-    width: 40px;
-    margin: 8px auto 12px !important;
-    border-top: 2px solid #34d399;
-}
-
-.a4-paper.elegant-emerald .cv-main-header {
-    border-bottom: 1px solid #86efac;
-}
-
-.a4-paper.elegant-emerald .cv-main-header #renderFullName {
-    font-weight: 700;
-    font-size: 2.2rem !important;
-}
-
-.a4-paper.elegant-emerald .cv-main-header #renderTitle {
-    font-style: italic;
-    font-family: var(--template-heading-font);
-}
-
-/* ==========================================================================
-   6 — CLASSIC BURGUNDY · sağda bilgi paneli, serif metin, çift çizgi
-   ========================================================================== */
-.a4-paper.classic-burgundy {
-    --template-accent: #881337;
-    --template-accent-soft: #ffe4e6;
-    --template-sidebar-bg: #fff7f8;
-    --template-sidebar-text: #4c0519;
-    --template-border: #fecdd3;
-    --template-ink: #2a0712;
-    --template-heading-font: Georgia, 'Times New Roman', 'Noto Serif', serif;
-    --template-body-font: Georgia, 'Times New Roman', 'Noto Serif', serif;
-}
-
-.a4-paper.classic-burgundy .cv-sidebar {
-    order: 2;
-    width: 250px !important;
-    min-width: 250px !important;
-    max-width: 250px !important;
-    border-right: 0 !important;
-    border-left: 1px solid #fecdd3 !important;
-}
-
-.a4-paper.classic-burgundy .cv-main-content {
-    order: 1;
-    width: 544px !important;
-    min-width: 544px !important;
-    max-width: 544px !important;
-    padding: 38px 34px !important;
-}
-
-.a4-paper.classic-burgundy .cv-main-header {
-    text-align: left;
-    padding-bottom: 14px;
-    border-bottom: 4px double #881337;
-}
-
-.a4-paper.classic-burgundy .cv-main-header #renderFullName {
-    font-weight: 700;
-    letter-spacing: 0.04em;
-}
-
-.a4-paper.classic-burgundy .cv-section h3 {
-    letter-spacing: 0.16em;
-    font-weight: 700;
-}
-
-.a4-paper.classic-burgundy .avatar-placeholder {
-    border-radius: 6px;
-    box-shadow: 0 0 0 2px #881337;
-}
-
-.a4-paper.classic-burgundy .cv-sidebar ul li::before {
-    border-radius: 0;
-    width: 4px;
-    height: 4px;
-}
-
-/* ==========================================================================
-   7 — CLEAN AURORA · üstte profil bandı, altta geniş tek sütun
-   ========================================================================== */
-.a4-paper.clean-aurora {
-    --template-accent: #6d28d9;
-    --template-accent-soft: #ede9fe;
-    --template-sidebar-bg: #f5f3ff;
-    --template-sidebar-text: #3b0764;
-    --template-border: #ddd6fe;
-    --template-ink: #1e1b4b;
-}
-
-/* Temel kural #cvCanvas kimliğiyle yazıldığı için yön değişikliği de kimlikle yazılmalı */
-.a4-paper.clean-aurora,
-#cvCanvas.clean-aurora {
-    flex-direction: column !important;
-}
-
-.a4-paper.clean-aurora .cv-sidebar {
-    width: 794px !important;
-    min-width: 794px !important;
-    max-width: 794px !important;
-    height: 230px !important;
-    min-height: 230px !important;
-    max-height: 230px !important;
-    flex: 0 0 230px !important;
-    flex-direction: row !important;
-    align-items: stretch !important;
-    gap: 0;
-    padding: 24px 30px !important;
-    border-right: 0 !important;
-    background: linear-gradient(115deg, #f5f3ff 0%, #eef2ff 55%, #ecfeff 100%) !important;
-    border-bottom: 4px solid transparent !important;
-    border-image: linear-gradient(90deg, #7c3aed, #6366f1, #06b6d4) 1 !important;
-}
-
-.a4-paper.clean-aurora .profile-box {
-    flex: 0 0 120px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: 0 !important;
-    padding-right: 18px;
-    border: 0;
-}
-
-.a4-paper.clean-aurora .avatar-placeholder {
-    margin: 0;
-}
-
-.a4-paper.clean-aurora .cv-sidebar > .cv-section {
-    flex: 1 1 0;
-    min-width: 0;
-    margin: 0 !important;
-    padding: 0 14px;
-    overflow: hidden;
-    border-left: 1px solid #ddd6fe;
-}
-
-.a4-paper.clean-aurora .cv-sidebar ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 12px;
-}
-
-.a4-paper.clean-aurora .cv-sidebar ul li {
-    font-size: 0.76rem;
-    margin-bottom: 0;
-    padding-left: 10px;
-}
-
-.a4-paper.clean-aurora .cv-sidebar > .cv-section:nth-child(2) {
-    flex: 1.5 1 0;
-    border-left: 0;
-}
-
-.a4-paper.clean-aurora .contact-list p {
-    font-size: 0.76rem;
-    margin-bottom: 6px;
-}
-
-.a4-paper.clean-aurora .cv-main-content {
-    width: 794px !important;
-    min-width: 794px !important;
-    max-width: 794px !important;
-    height: 893px !important;
-    min-height: 893px !important;
-    max-height: 893px !important;
-    flex: 0 0 893px !important;
-    padding: 30px 48px !important;
-}
-
-.a4-paper.clean-aurora .cv-main-header {
-    border-bottom: 0;
-    padding-bottom: 6px;
-    margin-bottom: 20px;
-}
-
-.a4-paper.clean-aurora .cv-main-header #renderFullName {
-    background: linear-gradient(90deg, #5b21b6, #4f46e5);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-}
-
-/* Geniş tek sütunda bölüm başlıkları solda, içerik sağda */
-.a4-paper.clean-aurora .cv-main-content > .cv-section {
-    display: grid;
-    grid-template-columns: 150px minmax(0, 1fr);
-    column-gap: 22px;
-    padding-top: 14px;
-    border-top: 1px solid #ede9fe;
-}
-
-.a4-paper.clean-aurora .cv-main-content > .cv-section h3 {
-    grid-column: 1;
-    grid-row: 1 / span 2;
-}
-
-.a4-paper.clean-aurora .cv-main-content > .cv-section hr {
-    display: none;
-}
-
-.a4-paper.clean-aurora .cv-main-content > .cv-section > :not(h3):not(hr) {
-    grid-column: 2;
-}
-
-/* ==========================================================================
-   8 — PROFESSIONAL COPPER · yönetici stili, bakır üst çizgi, geniş başlık
-   ========================================================================== */
-.a4-paper.professional-copper {
-    --template-accent: #b45309;
-    --template-accent-soft: #fef3c7;
-    --template-sidebar-bg: #1c1917;
-    --template-sidebar-text: #e7e5e4;
-    --template-sidebar-heading: #fbbf24;
-    --template-border: #f5e1c0;
-    --template-ink: #1c1917;
-}
-
-.a4-paper.professional-copper .cv-sidebar {
-    width: 225px !important;
-    min-width: 225px !important;
-    max-width: 225px !important;
-    border-right: 0 !important;
-    border-top: 10px solid #b45309 !important;
-}
-
-.a4-paper.professional-copper .cv-main-content {
-    width: 569px !important;
-    min-width: 569px !important;
-    max-width: 569px !important;
-    padding: 44px 36px 30px !important;
-    border-top: 10px solid #d97706;
-}
-
-.a4-paper.professional-copper .cv-sidebar .cv-section hr {
-    border-top-color: rgba(251, 191, 36, 0.25);
-}
-
-.a4-paper.professional-copper .contact-list p i {
-    color: #fbbf24;
-}
-
-.a4-paper.professional-copper .cv-sidebar ul li::before {
-    background: #fbbf24;
-    border-radius: 0;
-    transform: rotate(45deg);
-}
-
-.a4-paper.professional-copper .avatar-placeholder {
-    color: #fbbf24;
-    background: #292524;
-    border-color: #1c1917;
-    box-shadow: 0 0 0 2px #d97706;
-}
-
-.a4-paper.professional-copper .cv-main-header {
-    border-bottom: 1px solid #e7cfa3;
-}
-
-.a4-paper.professional-copper .cv-main-header #renderFullName {
-    font-size: 2.3rem !important;
-    font-weight: 300;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-}
-
-.a4-paper.professional-copper .cv-main-header #renderTitle {
-    text-transform: uppercase;
-    letter-spacing: 0.24em;
-    font-size: 0.8rem !important;
-}
-
-.a4-paper.professional-copper .cv-main-content > .cv-section h3::after {
-    content: '';
-    display: inline-block;
-    width: 28px;
-    height: 2px;
-    margin-left: 10px;
-    vertical-align: middle;
-    background: #d97706;
-}
-
-.a4-paper.professional-copper .cv-main-content > .cv-section hr {
-    display: none;
-}
-
-.a4-paper.professional-copper .cv-main-content > .cv-section h3 {
-    margin-bottom: 10px !important;
-}
-
 
 /* ==========================================================================
    MARKA LOGOSU & GÖRÜNÜR SEKME NAVİGASYONU
@@ -2144,21 +1186,12 @@ html, body {
    ADIM 1: VERİ MODELİ, OTOMATİK KAYIT VE GÜVENLİ ÖNİZLEME
    ========================================================================== */
 
-/* Önizlemedeki soluk örnek veriler (PDF'e asla girmez) */
-.a4-paper .cv-placeholder {
-    opacity: 0.42;
-    font-style: italic;
-}
 
 /* Boş bölümler PDF modunda gizlenir; şablon kuralları display'i ezmesin */
 .a4-paper [hidden] {
     display: none !important;
 }
 
-/* Açıklama alanlarındaki satır sonları korunur */
-.a4-paper .cv-multiline {
-    white-space: pre-line;
-}
 
 /* Taslak durumu ve sıfırlama */
 .draft-bar {
@@ -2541,5 +1574,318 @@ html, body {
     .tpl-facts,
     .tpl-guide .guide-grid {
         grid-template-columns: 1fr;
+    }
+}
+
+/* ==========================================================================
+   ŞABLON SEÇİCİ: ANA SAYFA KARTLARI (gerçek önizleme görselleri)
+   ========================================================================== */
+.card-preview.card-preview--image {
+    height: auto;
+    padding: 0;
+    aspect-ratio: 480 / 679; /* görsel yüklenmeden yer ayrılır: CLS yok */
+    background: #f1f5f9;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3);
+}
+
+.card-preview--image img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+    transition: transform 0.35s ease;
+}
+
+.template-card:hover .card-preview--image img {
+    transform: scale(1.03);
+}
+
+.card-info {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+}
+
+.card-info .btn-select {
+    margin-top: auto;
+}
+
+/* ==========================================================================
+   ŞABLON SEÇİCİ: EDİTÖR GALERİSİ
+   ========================================================================== */
+.tpl-picker-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 12px 5px 6px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: #1e293b;
+    color: #e2e8f0;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.tpl-picker-btn:hover,
+.tpl-picker-btn:focus-visible {
+    border-color: #8c52ff;
+    background: #24324a;
+    outline: none;
+}
+
+.tpl-picker-btn img {
+    width: 30px;
+    height: 42px;
+    object-fit: cover;
+    object-position: top;
+    border-radius: 4px;
+    background: #ffffff;
+    flex: 0 0 auto;
+}
+
+.tpl-picker-btn-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+}
+
+.tpl-picker-btn-text small {
+    font-size: 0.68rem;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.tpl-picker-btn-text strong {
+    font-size: 0.9rem;
+    color: #ffffff;
+}
+
+.tpl-picker-btn > i {
+    margin-left: 6px;
+    color: #a78bfa;
+}
+
+.tpl-picker {
+    margin: auto; /* genel "* { margin: 0 }" kuralı diyaloğu sola yapıştırmasın */
+    width: min(1080px, 94vw);
+    max-height: 90vh;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 20px;
+    background: #0b1120;
+    color: #e2e8f0;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+    overflow: hidden;
+}
+
+.tpl-picker[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+.tpl-picker::backdrop {
+    background: rgba(2, 6, 23, 0.72);
+    backdrop-filter: blur(3px);
+}
+
+.tpl-picker-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 22px 26px 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.tpl-picker-head h2 {
+    font-size: 1.3rem;
+    color: #ffffff;
+    margin: 0 0 4px;
+}
+
+.tpl-picker-head p {
+    margin: 0;
+    color: #94a3b8;
+    font-size: 0.88rem;
+}
+
+.tpl-picker-close {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: transparent;
+    color: #cbd5e1;
+    cursor: pointer;
+    font-size: 1rem;
+    flex: 0 0 auto;
+}
+
+.tpl-picker-close:hover { background: rgba(255, 255, 255, 0.06); }
+
+.tpl-picker-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    padding: 20px 26px;
+    overflow-y: auto;
+}
+
+.tpl-option {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px;
+    border-radius: 14px;
+    border: 2px solid transparent;
+    background: rgba(255, 255, 255, 0.03);
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    font: inherit;
+    transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+
+.tpl-option:hover,
+.tpl-option:focus-visible {
+    background: rgba(140, 82, 255, 0.08);
+    border-color: rgba(140, 82, 255, 0.45);
+    transform: translateY(-2px);
+    outline: none;
+}
+
+.tpl-option[aria-checked="true"] {
+    border-color: #8c52ff;
+    background: rgba(140, 82, 255, 0.12);
+}
+
+.tpl-option-thumb {
+    display: block;
+    aspect-ratio: 480 / 679;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #ffffff;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+.tpl-option-thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+}
+
+.tpl-option-body {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.tpl-option-tag {
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #a78bfa;
+}
+
+.tpl-option-name {
+    font-size: 1rem;
+    color: #ffffff;
+}
+
+.tpl-option-desc {
+    font-size: 0.8rem;
+    line-height: 1.45;
+    color: #94a3b8;
+}
+
+.tpl-option-check {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #8c52ff;
+    color: #ffffff;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    box-shadow: 0 4px 12px rgba(140, 82, 255, 0.5);
+}
+
+.tpl-option[aria-checked="true"] .tpl-option-check { display: flex; }
+
+.tpl-picker-foot {
+    margin: 0;
+    padding: 12px 26px 18px;
+    font-size: 0.85rem;
+    color: #94a3b8;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.tpl-picker-foot a { color: #c084fc; font-weight: 700; }
+
+@media (max-width: 900px) {
+    .tpl-picker-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 16px; gap: 12px; }
+    .tpl-option-desc { display: none; }
+}
+
+/* Otomatik sığdırma bilgisi */
+.fit-info {
+    font-size: 0.78rem;
+    color: #a5b4fc;
+    background: rgba(99, 102, 241, 0.1);
+    border: 1px solid rgba(129, 140, 248, 0.3);
+    padding: 6px 10px;
+    border-radius: 6px;
+}
+
+.fit-info[hidden] { display: none; }
+
+/* ==========================================================================
+   EDİTÖR — DAR EKRAN (tablet / telefon): form üstte, önizleme altta
+   ========================================================================== */
+@media (max-width: 900px) {
+    .workspace.active {
+        flex-direction: column;
+        height: auto;
+        min-height: 100vh;
+    }
+    .editor-panel {
+        width: 100%;
+        height: auto;
+        overflow: visible;
+        border-right: 0;
+        border-bottom: 1px solid var(--border-color);
+        padding: 20px 16px;
+    }
+    .preview-panel {
+        height: auto;
+        overflow: visible;
+    }
+    .preview-toolbar {
+        height: auto;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 10px 14px;
+    }
+    .action-bar {
+        flex-wrap: wrap;
+        gap: 10px;
+        height: auto;
+        padding: 10px 14px;
+    }
+    .canvas-container {
+        flex: 0 0 auto;
+        overflow: hidden;
+        padding: 14px;
     }
 }
