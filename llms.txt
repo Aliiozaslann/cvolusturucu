@@ -1,8 +1,9 @@
 # CV Yap (cvyap.tr)
-> ATS %100 uyumlu, modern ve ücretsiz CV oluşturma platformu.
+> Ücretsiz, üyelik gerektirmeyen, tarayıcıda çalışan CV hazırlama aracı.
 
 ## Özellikler
-- 8 farklı kurumsal ve modern CV şablonu
-- Yerel (Client-side) veri işleme ve tam gizlilik
-- Tek tıkla yüksek çözünürlüklü PDF dışa aktarma
+- 8 farklı CV şablonu ve canlı A4 önizleme
+- CV bilgileri yalnızca kullanıcının tarayıcısında saklanır (localStorage), sunucuya gönderilmez
+- Tek sayfalık A4 PDF dışa aktarma
+- Sayfalar: Şablonlar (/sablonlar.html), Kariyer Rehberi (/kariyer-rehberi.html), SSS (/sss.html), Hakkında (/about.html), Gizlilik Politikası (/gizlilik-politikasi.html), Kullanım Koşulları (/kullanim-kosullari.html)
 - Geliştirici: Ali Özaslan
